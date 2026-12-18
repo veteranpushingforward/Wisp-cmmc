@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wisp-cmmc"
+version = "0.1.0"
+description = "WISP and NIST SP 800-171 / CMMC compliance tracking and local posture collection tool"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+wisp-cmmc-seed = "wisp_cmmc.seed:main"
+wisp-cmmc-seed-scope = "wisp_cmmc.seed_scope:main"
+wisp-cmmc-collect = "collectors.local_posture:main"
+wisp-cmmc-collect-net = "collectors.network_and_services:main"
+wisp-cmmc-collect-access = "collectors.access_and_audit:main"
+wisp-cmmc-collect-remaining = "collectors.remaining_controls:main"
+wisp-cmmc-ingest = "wisp_cmmc.ingest:main"
+wisp-cmmc-manage = "wisp_cmmc.manage:main"
+wisp-cmmc-evaluate = "wisp_cmmc.evaluator:main"
+wisp-cmmc-report = "wisp_cmmc.report:main"
+wisp-cmmc-export = "wisp_cmmc.export:main"
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["wisp_cmmc*", "collectors*"]
