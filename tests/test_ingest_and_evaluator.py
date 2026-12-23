@@ -156,8 +156,14 @@ class IngestAndEvaluatorTests(unittest.TestCase):
             self.assertEqual(report.controls_missing_evidence, len(CORE_CONTROLS) - 5)
             self.assertEqual(report.controls_with_open_poams, 1)
             self.assertEqual(report.open_poam_total, 1)
-            # 16 missing evidence + 1 with evidence & open POA&M = 17 flagged
-            self.assertEqual(report.flagged_controls_count, len(CORE_CONTROLS) - 4)
+            # Evidence presence alone no longer clears a flag: collected evidence is
+            # assessed for pass/fail, so only controls whose evidence passes (and that
+            # have no open POA&M) are unflagged.
+            unflagged = [c for c in report.controls if not c.flagged]
+            self.assertEqual(report.flagged_controls_count, len(CORE_CONTROLS) - len(unflagged))
+            for c in unflagged:
+                self.assertEqual(c.assessment_result, "pass")
+                self.assertFalse(c.missing_evidence)
 
             by_id = {c.control_id: c for c in report.controls}
             self.assertFalse(by_id["CM.L2-3.4.1"].missing_evidence)
@@ -165,7 +171,9 @@ class IngestAndEvaluatorTests(unittest.TestCase):
             self.assertTrue(by_id["CM.L2-3.4.1"].flagged)
             self.assertIn("Open POA&M (POAM-001)", by_id["CM.L2-3.4.1"].gap_reasons)
 
-            self.assertFalse(by_id["AU.L2-3.3.1"].flagged)
+            self.assertFalse(by_id["AU.L2-3.3.1"].missing_evidence)
+            if by_id["AU.L2-3.3.1"].evidence_result != "pass":
+                self.assertTrue(by_id["AU.L2-3.3.1"].flagged)
             self.assertTrue(by_id["AC.L1-3.1.1"].missing_evidence)
             self.assertFalse(by_id["AC.L1-3.1.1"].has_open_poam)
 

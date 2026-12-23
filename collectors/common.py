@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import uuid
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -90,20 +92,59 @@ def run_readonly_cmd(args: list[str], timeout: float = 3.0) -> dict[str, Any]:
         return {"available": False, "reason": str(exc)}
 
 
+def normalize_service_status(probe: dict[str, Any]) -> str:
+    """Return a systemd unit state, or "unknown" when systemd could not report one.
+
+    `systemctl is-active` prints nothing useful when systemd is not running (for
+    example inside containers), so empty output is recorded as "unknown" rather
+    than an empty string that could be mistaken for a real state.
+    """
+    if not probe.get("available"):
+        return "unknown"
+    stdout = str(probe.get("stdout") or "").strip()
+    if not stdout:
+        return "unknown"
+    lowered_err = str(probe.get("stderr") or "").lower()
+    if "not been booted with systemd" in lowered_err or "failed to connect to bus" in lowered_err:
+        return "unknown"
+    return stdout
+
+
 def write_collector_artifact(
     artifact: dict[str, Any],
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     prefix: str | None = None,
 ) -> CollectionResult:
-    """Write a timestamped JSON artifact and compute its file SHA-256."""
+    """Write a timestamped JSON artifact without overwriting earlier runs.
+
+    The base name uses the artifact timestamp (second precision). If a file with
+    that name already exists, a microsecond-plus-random suffix is added so two
+    collections in the same second never collide or overwrite each other.
+    """
     timestamp = str(artifact["timestamp"])
     compact_ts = timestamp.replace("-", "").replace(":", "")
     name_prefix = prefix or str(artifact.get("collector", "artifact"))
     output_dir.mkdir(parents=True, exist_ok=True)
-    artifact_path = output_dir / f"{name_prefix}_{compact_ts}.json"
-
     serialized = json.dumps(artifact, indent=2, sort_keys=False) + "\n"
-    artifact_path.write_text(serialized, encoding="utf-8")
+
+    base_name = f"{name_prefix}_{compact_ts}"
+    attempt = 0
+    while True:
+        if attempt == 0:
+            artifact_path = output_dir / f"{base_name}.json"
+        else:
+            micros = datetime.now(timezone.utc).strftime("%f")
+            artifact_path = output_dir / f"{base_name}_{micros}{uuid.uuid4().hex[:4]}.json"
+        try:
+            fd = os.open(str(artifact_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            attempt += 1
+            if attempt > 50:
+                raise
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(serialized)
+        break
     file_sha256 = compute_file_sha256(artifact_path)
 
     return CollectionResult(

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from collectors.common import (
+    normalize_service_status,
     DEFAULT_OUTPUT_DIR,
     CollectionResult,
     compute_canonical_sha256,
@@ -456,7 +457,7 @@ def collect_audit_and_log_retention(
     if check_services:
         for svc in service_status:
             probe = run_readonly_cmd(["systemctl", "is-active", svc])
-            service_status[svc] = probe.get("stdout") if probe.get("available") else None
+            service_status[svc] = normalize_service_status(probe)
         du_probe = run_readonly_cmd(["journalctl", "--disk-usage"])
         if du_probe.get("available") and du_probe.get("returncode") == 0:
             journal_disk_usage = du_probe.get("stdout")
@@ -662,6 +663,25 @@ def collect_and_register(
     from wisp_cmmc.db import DEFAULT_DB_PATH, DEFAULT_SCHEMA_PATH, init_db
     from wisp_cmmc.ingest import record_evidence_artifact, write_sha256_sidecar
 
+    if control_ids is not None or asset_id is not None:
+        # Validate requested links before writing any artifact files.
+        from wisp_cmmc.db import DEFAULT_DB_PATH as _DDB, DEFAULT_SCHEMA_PATH as _DSCH, init_db as _init
+        from wisp_cmmc.ingest import validate_control_codes, _resolve_asset_pk
+        from wisp_cmmc.seed import seed_controls as _seed
+
+        _conn = _init(
+            db_path=DEFAULT_DB_PATH if db_path is None else db_path,
+            schema_path=DEFAULT_SCHEMA_PATH if schema_path is None else schema_path,
+        )
+        try:
+            if _conn.execute("SELECT COUNT(*) FROM controls;").fetchone()[0] == 0:
+                _seed(_conn)
+            if control_ids is not None:
+                validate_control_codes(_conn, control_ids)
+            _resolve_asset_pk(_conn, asset_id)
+        finally:
+            _conn.close()
+
     artifact = collect_access_and_audit()
     collection = write_access_and_audit_artifact(output_dir=output_dir, artifact=artifact)
     digest_path = write_sha256_sidecar(collection.artifact_path, collection.file_sha256)
@@ -770,13 +790,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.controls
         else None
     )
-    reg = collect_and_register(
-        db_path=args.db,
-        output_dir=args.output_dir,
-        schema_path=args.schema,
-        control_ids=control_ids,
-        asset_id=args.asset_id,
-    )
+    try:
+        reg = collect_and_register(
+            db_path=args.db,
+            output_dir=args.output_dir,
+            schema_path=args.schema,
+            control_ids=control_ids,
+            asset_id=args.asset_id,
+        )
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return 2
     linked = ", ".join(reg.linked_controls) if reg.linked_controls else "none"
     print(f"Artifact saved:   {reg.collection.artifact_path}")
     print(f"Digest saved:     {reg.digest_path}")

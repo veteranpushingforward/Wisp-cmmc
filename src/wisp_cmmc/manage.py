@@ -263,9 +263,13 @@ def link_manual_evidence(
     expected_sha256: str | None = None,
     timestamp: str | None = None,
     artifact_id_prefix: str | None = None,
-    write_sidecar: bool = False,
+    write_sidecar: bool = True,
 ) -> ManualEvidenceResult:
-    """Compute SHA-256 of a manual policy/attestation file and link it to controls."""
+    """Compute SHA-256 of a manual policy/attestation file and link it to controls.
+
+    A ``<file>.sha256`` sidecar is written by default so the audit-bundle export can
+    verify the linked file. Pass ``write_sidecar=False`` (CLI: ``--no-sidecar``) to skip.
+    """
     resolved_file = Path(file_path)
     if not resolved_file.is_file():
         raise FileNotFoundError(f"Evidence file not found: {resolved_file}")
@@ -498,10 +502,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional custom artifact_id prefix (defaults to deterministic manual:<sha12>:<stem>).",
     )
-    evd_parser.add_argument(
+    sidecar_group = evd_parser.add_mutually_exclusive_group()
+    sidecar_group.add_argument(
         "--write-sidecar",
+        dest="write_sidecar",
         action="store_true",
-        help="Write a <file>.sha256 sidecar file alongside the evidence artifact.",
+        default=True,
+        help="Write a <file>.sha256 sidecar file alongside the evidence artifact (default).",
+    )
+    sidecar_group.add_argument(
+        "--no-sidecar",
+        dest="write_sidecar",
+        action="store_false",
+        help="Do not write a <file>.sha256 sidecar (export can generate a missing one).",
     )
 
     return parser.parse_args(argv)

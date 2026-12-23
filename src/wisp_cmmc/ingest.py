@@ -66,6 +66,33 @@ def write_sha256_sidecar(artifact_path: Path, file_sha256: str) -> Path:
     return digest_path
 
 
+class UnknownControlError(ValueError):
+    """Raised when one or more requested control IDs do not exist in the controls table."""
+
+
+def validate_control_codes(conn: sqlite3.Connection, control_codes: Sequence[str]) -> list[str]:
+    """Return normalized control codes, raising UnknownControlError for unknown IDs."""
+    unique_codes = list(dict.fromkeys(code.strip() for code in control_codes if code.strip()))
+    if not unique_codes:
+        raise ValueError("At least one control ID must be specified.")
+    placeholders = ", ".join("?" for _ in unique_codes)
+    known = {
+        str(row["control_id"])
+        for row in conn.execute(
+            f"SELECT control_id FROM controls WHERE control_id IN ({placeholders});",
+            unique_codes,
+        ).fetchall()
+    }
+    unknown = [code for code in unique_codes if code not in known]
+    if unknown:
+        raise UnknownControlError(
+            "Unknown control ID(s): "
+            + ", ".join(unknown)
+            + ". No evidence was linked. Check the IDs against the seeded controls table."
+        )
+    return unique_codes
+
+
 def _resolve_control_pks(
     conn: sqlite3.Connection,
     control_codes: Sequence[str],
@@ -109,6 +136,8 @@ def record_evidence_artifact(
         else [str(c) for c in collection.artifact.get("control_mappings", [])]
     )
     matched_controls = _resolve_control_pks(conn, target_codes)
+    if control_ids is not None:
+        validate_control_codes(conn, control_ids)
     asset_pk = _resolve_asset_pk(conn, asset_id)
 
     hostname = (
@@ -248,13 +277,31 @@ def main(argv: list[str] | None = None) -> int:
         if args.controls
         else None
     )
-    result = ingest_local_posture(
-        db_path=args.db,
-        output_dir=args.output_dir,
-        schema_path=args.schema,
-        control_ids=control_ids,
-        asset_id=args.asset_id,
-    )
+    if control_ids is not None:
+        # Validate before collecting so a typo never produces stray artifacts or rows.
+        conn = init_db(db_path=args.db, schema_path=args.schema)
+        try:
+            from wisp_cmmc.seed import seed_controls
+
+            if conn.execute("SELECT COUNT(*) FROM controls;").fetchone()[0] == 0:
+                seed_controls(conn)
+            validate_control_codes(conn, control_ids)
+        except ValueError as exc:
+            print(f"Error: {exc}")
+            return 2
+        finally:
+            conn.close()
+    try:
+        result = ingest_local_posture(
+            db_path=args.db,
+            output_dir=args.output_dir,
+            schema_path=args.schema,
+            control_ids=control_ids,
+            asset_id=args.asset_id,
+        )
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return 2
     linked = ", ".join(result.linked_controls) if result.linked_controls else "none"
     print(f"Artifact saved:   {result.artifact_path}")
     print(f"Digest saved:     {result.digest_path}")

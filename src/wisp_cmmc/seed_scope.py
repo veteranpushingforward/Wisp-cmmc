@@ -82,7 +82,8 @@ ON CONFLICT(poam_id) DO UPDATE SET
     milestones = excluded.milestones,
     responsible_party = excluded.responsible_party,
     scheduled_completion_date = excluded.scheduled_completion_date,
-    status = excluded.status,
+    -- status is intentionally preserved on conflict so re-running seed_scope never
+    -- reopens POA&M items that were updated (e.g., completed) after the first seed.
     updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now');
 """
 

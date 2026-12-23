@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "collector": "sample_workstation",
+  "read_only": true,
+  "timestamp": "2026-12-15T17:00:00Z",
+  "payload": {
+    "sudoers_and_groups": {
+      "passwd_readable": true,
+      "uid_zero_accounts": [
+        "root"
+      ],
+      "interactive_account_count": 6,
+      "interactive_accounts": [
+        {
+          "username": "root"
+        },
+        {
+          "username": "frontdesk"
+        },
+        {
+          "username": "preparer1"
+        },
+        {
+          "username": "preparer2"
+        },
+        {
+          "username": "manager"
+        },
+        {
+          "username": "itsupport"
+        }
+      ],
+      "sudoers": {
+        "readable_files": [
+          "/etc/sudoers"
+        ],
+        "nopasswd_rule_count": 0
+      }
+    },
+    "account_aging_and_lockout": {
+      "login_defs": {
+        "readable": true,
+        "settings": {
+          "ENCRYPT_METHOD": "YESCRYPT"
+        }
+      },
+      "pam": {
+        "modules_detected": {
+          "pam_unix": true
+        }
+      }
+    },
+    "disk_and_encryption": {
+      "encryption_indicator_detected": true,
+      "block_devices": [
+        {
+          "name": "nvme0n1"
+        }
+      ]
+    },
+    "audit_and_log_retention": {
+      "service_status": {
+        "systemd-journald": "active",
+        "auditd": "inactive"
+      },
+      "log_paths_present": {
+        "/var/log/journal": true
+      }
+    },
+    "mfa_posture": {
+      "mfa_configured_in_pam": false
+    },
+    "patch_management": {
+      "simulated_pending_upgrades_count": 0,
+      "unattended_upgrades_service_status": "unknown"
+    },
+    "malware_and_lsm_protection": {
+      "clamav_or_av_active": false,
+      "malware_and_security_tools": {
+        "clamscan": false,
+        "freshclam": false
+      },
+      "service_status": {
+        "clamav-daemon": "inactive",
+        "clamav-freshclam": "inactive"
+      }
+    },
+    "firewall_and_logging": {
+      "ufw_enabled_config": "yes",
+      "proc_ip_tables_names": [
+        "filter"
+      ]
+    }
+  },
+  "sample_host": "MFG-ENG-02"
+}

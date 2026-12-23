@@ -10,6 +10,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+# PDF reports are rendered by headless Google Chrome or Chromium (an external
+# program, not a Python package), so no extra Python dependencies are required.
+pdf = []
+
 [project.scripts]
 wisp-cmmc-seed = "wisp_cmmc.seed:main"
 wisp-cmmc-seed-scope = "wisp_cmmc.seed_scope:main"
@@ -22,6 +27,7 @@ wisp-cmmc-manage = "wisp_cmmc.manage:main"
 wisp-cmmc-evaluate = "wisp_cmmc.evaluator:main"
 wisp-cmmc-report = "wisp_cmmc.report:main"
 wisp-cmmc-export = "wisp_cmmc.export:main"
+wisp-cmmc-pdf = "wisp_cmmc.pdf_report:main"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]

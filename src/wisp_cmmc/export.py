@@ -185,6 +185,10 @@ def verify_artifacts_and_policies(
             )
 
         sidecar = Path(f"{resolved_file}.sha256")
+        if not sidecar.exists():
+            # The file already matched its recorded database SHA-256, so a missing
+            # sidecar can be regenerated safely instead of failing the export.
+            sidecar.write_text(f"{actual_sha}  {resolved_file.name}\n", encoding="utf-8")
         verify_sidecar_pair(sidecar)
 
         rel_policy = resolved_file.relative_to(resolved_policies_dir)

@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from wisp_cmmc.db import DEFAULT_DB_PATH, get_connection
-from wisp_cmmc.evaluator import EvaluationReport, evaluate_compliance
+from wisp_cmmc.evaluator import RESULT_LABELS, EvaluationReport, evaluate_compliance
 
 DEFAULT_REPORT_PATH = Path(__file__).resolve().parents[2] / "reports" / "wisp_ssp_draft.md"
 
@@ -92,6 +92,9 @@ def _md_cell(value: object) -> str:
 def build_wisp_ssp_markdown(
     conn: sqlite3.Connection,
     db_path: str | Path = "",
+    *,
+    client_name: str | None = None,
+    client_safe: bool = False,
 ) -> str:
     """Generate a structured Markdown WISP / SSP draft from all compliance tables."""
     eval_report: EvaluationReport = evaluate_compliance(conn=conn, db_path=db_path)
@@ -109,10 +112,11 @@ def build_wisp_ssp_markdown(
     lines: list[str] = [
         "# Written Information Security Program (WISP) & System Security Plan (SSP) Draft",
         "",
-        "> **Status:** Working Draft — Generated from local compliance SQLite store and read-only evidence artifacts.",
+        "> **Status:** Working Draft: Generated from local compliance SQLite store and read-only evidence artifacts.",
         "",
         f"- **Generated At:** `{eval_report.generated_at}`",
-        f"- **Compliance Database:** `{eval_report.db_path or 'in-memory'}`",
+        *([f"- **Prepared For:** {client_name}"] if client_name else []),
+        *([] if client_safe else [f"- **Compliance Database:** `{eval_report.db_path or 'in-memory'}`"]),
         "",
         "## 1. Executive Summary & Readiness Metrics",
         "",
@@ -178,14 +182,18 @@ def build_wisp_ssp_markdown(
     else:
         lines.extend(
             [
-                "| Collector | Timestamp | Asset | Linked Controls | File Path | SHA-256 |",
+                (
+                    "| Collector | Timestamp | Asset | Linked Controls | Evidence File | SHA-256 |"
+                    if client_safe
+                    else "| Collector | Timestamp | Asset | Linked Controls | File Path | SHA-256 |"
+                ),
                 "| --- | --- | --- | --- | --- | --- |",
             ]
         )
         for e in evidence_rows:
             lines.append(
                 f"| `{e['collector_name']}` | `{e['timestamp']}` | `{e['asset_code']}` | "
-                f"{_md_cell(e['linked_controls'])} | `{e['file_path']}` | `{e['sha256']}` |"
+                f"{_md_cell(e['linked_controls'])} | `{Path(str(e['file_path'])).name if client_safe else e['file_path']}` | `{e['sha256']}` |"
             )
     lines.append("")
 
@@ -245,7 +253,7 @@ def build_wisp_ssp_markdown(
     for item in eval_report.controls:
         level = f"L{item.cmmc_level}" if item.cmmc_level is not None else "-"
         nist_level = f"{item.nist_800_171_ref or '-'} ({level})"
-        readiness = "**FLAGGED**" if item.flagged else "Evidence Linked"
+        readiness = "**FLAGGED**" if item.flagged else RESULT_LABELS.get(item.assessment_result, item.assessment_result)
         lines.append(
             f"| `{item.control_id}` | {_md_cell(item.framework)} | "
             f"{_md_cell(item.wisp_section)} | {nist_level} | `{item.status}` | "
@@ -259,6 +267,9 @@ def build_wisp_ssp_markdown(
 def generate_wisp_ssp_report(
     db_path: str | Path = DEFAULT_DB_PATH,
     output_path: Path | None = DEFAULT_REPORT_PATH,
+    *,
+    client_name: str | None = None,
+    client_safe: bool = False,
 ) -> tuple[str, Path | None]:
     """Generate the WISP/SSP Markdown draft and optionally write it to disk."""
     resolved_db = Path(db_path)
@@ -267,7 +278,12 @@ def generate_wisp_ssp_report(
 
     conn = get_connection(db_path)
     try:
-        markdown = build_wisp_ssp_markdown(conn=conn, db_path=db_path)
+        markdown = build_wisp_ssp_markdown(
+            conn=conn,
+            db_path=db_path,
+            client_name=client_name,
+            client_safe=client_safe or client_name is not None,
+        )
     finally:
         conn.close()
 
@@ -296,6 +312,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=f"Output Markdown file path (default: {DEFAULT_REPORT_PATH})",
     )
     parser.add_argument(
+        "--client-name",
+        type=str,
+        default=None,
+        help="Client organization name. When set, the draft is personalized and internal paths are omitted.",
+    )
+    parser.add_argument(
+        "--client-safe",
+        action="store_true",
+        help="Omit the internal database path and show evidence file names instead of full paths.",
+    )
+    parser.add_argument(
         "--stdout",
         action="store_true",
         help="Print Markdown draft to stdout instead of writing a file.",
@@ -310,6 +337,8 @@ def main(argv: list[str] | None = None) -> int:
     markdown, written_path = generate_wisp_ssp_report(
         db_path=args.db,
         output_path=target_output,
+        client_name=args.client_name,
+        client_safe=args.client_safe,
     )
     if written_path is not None:
         print(f"WISP/SSP draft saved to {written_path}")

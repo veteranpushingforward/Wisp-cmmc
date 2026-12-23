@@ -66,7 +66,9 @@ class SchemaAndSeedTests(unittest.TestCase):
                     for row in conn.execute("SELECT DISTINCT framework FROM controls;").fetchall()
                 }
                 self.assertIn("WISP", frameworks)
-                self.assertIn("CMMC / NIST SP 800-171", frameworks)
+                self.assertIn("CMMC Level 1", frameworks)
+                self.assertIn("CMMC Level 2", frameworks)
+                self.assertNotIn("CMMC / NIST SP 800-171", frameworks)
 
                 mapped = conn.execute(
                     "SELECT * FROM controls WHERE control_id = 'AC.L1-3.1.1';"

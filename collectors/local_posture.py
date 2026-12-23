@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from collectors.common import (
+    normalize_service_status,
     DEFAULT_OUTPUT_DIR,
     CollectionResult,
     compute_canonical_sha256,
@@ -173,7 +174,7 @@ def collect_firewall_and_logging_posture() -> dict[str, Any]:
         ),
         "log_files_present": present_logs,
         "systemd_journald_status": (
-            systemd_journal.get("stdout") if systemd_journal.get("available") else None
+            normalize_service_status(systemd_journal)
         ),
     }
 

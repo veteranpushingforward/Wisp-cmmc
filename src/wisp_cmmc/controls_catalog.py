@@ -21,323 +21,378 @@ class ControlDefinition:
     owner: str = "Security Officer"
 
 
-CORE_CONTROLS: tuple[ControlDefinition, ...] = (
-    # WISP Governance & Programmatic Controls
-    ControlDefinition(
-        control_id="WISP-01",
-        framework="WISP",
-        domain="Governance & Program Management",
-        nist_800_171_ref="3.12.1",
-        cmmc_practice_id="CA.L2-3.12.1",
-        wisp_section="Section 1 - Security Program & Governance",
-        title="Designated Information Security Coordinator and WISP Maintenance",
-        description=(
-            "Designate a qualified security coordinator, maintain the Written Information "
-            "Security Program (WISP), and review administrative, technical, and physical "
-            "safeguards at least annually."
-        ),
+FRAMEWORK_WISP = "WISP"
+FRAMEWORK_CMMC_L1 = "CMMC Level 1"
+FRAMEWORK_CMMC_L2 = "CMMC Level 2"
+
+# The 17 NIST SP 800-171 Rev 2 requirements that make up the 15 FAR 52.204-21
+# basic safeguarding requirements assessed under CMMC Level 1.
+CMMC_L1_NIST_REFS: tuple[str, ...] = (
+    "3.1.1",
+    "3.1.2",
+    "3.1.20",
+    "3.1.22",
+    "3.5.1",
+    "3.5.2",
+    "3.8.3",
+    "3.10.1",
+    "3.10.3",
+    "3.10.4",
+    "3.10.5",
+    "3.13.1",
+    "3.13.5",
+    "3.14.1",
+    "3.14.2",
+    "3.14.4",
+    "3.14.5",
+)
+
+CMMC_L1_DOMAINS: tuple[str, ...] = (
+    "Access Control",
+    "Identification and Authentication",
+    "Media Protection",
+    "Physical Protection",
+    "System and Communications Protection",
+    "System and Information Integrity",
+)
+
+
+def _l1(
+    practice_id: str,
+    domain: str,
+    title: str,
+    description: str,
+    wisp_section: str | None = None,
+    owner: str = "IT Administration",
+) -> ControlDefinition:
+    ref = practice_id.split("-", 1)[1]
+    return ControlDefinition(
+        control_id=practice_id,
+        framework=FRAMEWORK_CMMC_L1,
+        domain=domain,
+        nist_800_171_ref=ref,
+        cmmc_practice_id=practice_id,
+        wisp_section=wisp_section,
+        title=title,
+        description=description,
+        cmmc_level=1,
+        owner=owner,
+    )
+
+
+def _l2(
+    practice_id: str,
+    domain: str,
+    title: str,
+    description: str,
+    wisp_section: str | None = None,
+    owner: str = "Security Officer",
+) -> ControlDefinition:
+    ref = practice_id.split("-", 1)[1]
+    return ControlDefinition(
+        control_id=practice_id,
+        framework=FRAMEWORK_CMMC_L2,
+        domain=domain,
+        nist_800_171_ref=ref,
+        cmmc_practice_id=practice_id,
+        wisp_section=wisp_section,
+        title=title,
+        description=description,
         cmmc_level=2,
-        owner="CISO / Security Coordinator",
+        owner=owner,
+    )
+
+
+def _wisp(
+    control_id: str,
+    domain: str,
+    section: str,
+    title: str,
+    description: str,
+    owner: str = "Security Coordinator",
+) -> ControlDefinition:
+    # WISP controls are framed by IRS Publication 4557 and the FTC Safeguards Rule,
+    # not by a CMMC level, so cmmc_level and CMMC practice IDs stay empty.
+    return ControlDefinition(
+        control_id=control_id,
+        framework=FRAMEWORK_WISP,
+        domain=domain,
+        nist_800_171_ref=None,
+        cmmc_practice_id=None,
+        wisp_section=section,
+        title=title,
+        description=description,
+        cmmc_level=None,
+        owner=owner,
+    )
+
+
+WISP_CONTROLS: tuple[ControlDefinition, ...] = (
+    _wisp(
+        "WISP-01",
+        "Security Program Governance",
+        "Safeguards Rule - Qualified Individual",
+        "Designated Qualified Individual / Security Coordinator",
+        "Designate a qualified individual responsible for overseeing and implementing the "
+        "written information security program and enforcing it, and keep the WISP documented "
+        "and approved.",
     ),
-    ControlDefinition(
-        control_id="WISP-02",
-        framework="WISP",
-        domain="Risk Assessment",
-        nist_800_171_ref="3.11.1",
-        cmmc_practice_id="RA.L2-3.11.1",
-        wisp_section="Section 2 - Risk Assessment & Asset Inventory",
-        title="Periodic Risk Assessment and CUI Boundary Scoping",
-        description=(
-            "Identify reasonably foreseeable internal and external threats to CUI and "
-            "sensitive data, evaluate safeguard effectiveness, and document system boundaries."
-        ),
-        cmmc_level=2,
-        owner="CISO / Security Coordinator",
+    _wisp(
+        "WISP-02",
+        "Risk Assessment",
+        "Safeguards Rule - Risk Assessment",
+        "Written Risk Assessment of Customer Information",
+        "Identify and assess reasonably foreseeable internal and external risks to the "
+        "security, confidentiality, and integrity of customer information in each relevant "
+        "area of operations, and evaluate the effectiveness of current safeguards.",
     ),
-    ControlDefinition(
-        control_id="WISP-03",
-        framework="WISP",
-        domain="Awareness and Training",
-        nist_800_171_ref="3.2.1",
-        cmmc_practice_id="AT.L2-3.2.1",
-        wisp_section="Section 3 - Workforce Training & Acceptable Use",
-        title="Security Awareness Training and Policy Acknowledgment",
-        description=(
-            "Ensure managers, system users, and contractors receive security awareness "
-            "training upon onboarding and annually thereafter, acknowledging WISP policies."
-        ),
-        cmmc_level=2,
+    _wisp(
+        "WISP-03",
+        "Employee Management and Training",
+        "Employee Management and Training",
+        "Security Awareness Training and Policy Acknowledgment",
+        "Provide security awareness training to all employees, seasonal staff, and "
+        "contractors at onboarding and through regular refreshers, and record WISP policy "
+        "acknowledgments.",
         owner="HR / Security Coordinator",
     ),
-    ControlDefinition(
-        control_id="WISP-04",
-        framework="WISP",
-        domain="Personnel & Third-Party Oversight",
-        nist_800_171_ref="3.9.1",
-        cmmc_practice_id="PS.L2-3.9.1",
-        wisp_section="Section 4 - Service Provider & Personnel Safeguards",
-        title="Personnel Screening and Third-Party Safeguard Requirements",
-        description=(
-            "Screen individuals prior to authorizing access to systems containing CUI and "
-            "require third-party service providers to maintain appropriate security safeguards."
-        ),
-        cmmc_level=2,
-        owner="HR / Procurement",
+    _wisp(
+        "WISP-04",
+        "Employee Management and Training",
+        "Employee Management and Training",
+        "Employee Management, Screening, and Access Lifecycle",
+        "Check references or background of candidates, limit access to customer information "
+        "to employees with a business need, and promptly remove access when staff leave or "
+        "change roles.",
+        owner="HR / Security Coordinator",
     ),
-    # NIST SP 800-171 / CMMC Core Practices mapped with WISP sections
-    ControlDefinition(
-        control_id="AC.L1-3.1.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Access Control",
-        nist_800_171_ref="3.1.1",
-        cmmc_practice_id="AC.L1-3.1.1",
-        wisp_section="Section 5.1 - Authorized Access Control",
-        title="Authorized Access Control",
-        description=(
-            "Limit system access to authorized users, processes acting on behalf of "
-            "authorized users, and devices (including other systems)."
-        ),
-        cmmc_level=1,
+    _wisp(
+        "WISP-05",
+        "Information Systems",
+        "Information Systems - Access Control",
+        "Unique User Accounts and Least-Privilege Access Control",
+        "Require unique user IDs and strong passwords, prohibit shared accounts, restrict "
+        "administrative rights, and review user access periodically.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="AC.L1-3.1.2",
-        framework="CMMC / NIST SP 800-171",
-        domain="Access Control",
-        nist_800_171_ref="3.1.2",
-        cmmc_practice_id="AC.L1-3.1.2",
-        wisp_section="Section 5.2 - Transaction & Function Control",
-        title="Transaction and Function Control",
-        description=(
-            "Limit system access to the types of transactions and functions that "
-            "authorized users are permitted to execute."
-        ),
-        cmmc_level=1,
+    _wisp(
+        "WISP-06",
+        "Information Systems",
+        "Information Systems - Authentication",
+        "Multi-Factor Authentication",
+        "Implement multi-factor authentication (at least two of knowledge, possession, and "
+        "inherence factors) for anyone accessing customer information, including email, "
+        "tax software, remote access, and cloud storage.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="AC.L2-3.1.5",
-        framework="CMMC / NIST SP 800-171",
-        domain="Access Control",
-        nist_800_171_ref="3.1.5",
-        cmmc_practice_id="AC.L2-3.1.5",
-        wisp_section="Section 5.3 - Least Privilege",
-        title="Least Privilege",
-        description=(
-            "Employ the principle of least privilege, including for specific security "
-            "functions and privileged accounts."
-        ),
-        cmmc_level=2,
+    _wisp(
+        "WISP-07",
+        "Information Systems",
+        "Information Systems - Encryption",
+        "Encryption of Customer Information at Rest and in Transit",
+        "Encrypt sensitive files, laptops, portable media, and backups, and encrypt customer "
+        "information transmitted over external networks, including secure email or portals.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="AC.L2-3.1.12",
-        framework="CMMC / NIST SP 800-171",
-        domain="Access Control",
-        nist_800_171_ref="3.1.12",
-        cmmc_practice_id="AC.L2-3.1.12",
-        wisp_section="Section 5.4 - Remote Access Control",
-        title="Control Remote Access",
-        description=(
-            "Monitor and control remote access sessions, enforcing encrypted channels "
-            "and centralized access mediation."
-        ),
-        cmmc_level=2,
-        owner="Network Engineering",
-    ),
-    ControlDefinition(
-        control_id="AU.L2-3.3.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Audit and Accountability",
-        nist_800_171_ref="3.3.1",
-        cmmc_practice_id="AU.L2-3.3.1",
-        wisp_section="Section 6.1 - System Auditing & Logging",
-        title="System Auditing",
-        description=(
-            "Create and retain system audit logs and records to the extent needed to "
-            "enable monitoring, analysis, investigation, and reporting of unlawful or "
-            "unauthorized system activity."
-        ),
-        cmmc_level=2,
-        owner="Security Operations",
-    ),
-    ControlDefinition(
-        control_id="CM.L2-3.4.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Configuration Management",
-        nist_800_171_ref="3.4.1",
-        cmmc_practice_id="CM.L2-3.4.1",
-        wisp_section="Section 7.1 - Baseline Configurations & Inventory",
-        title="System Baseline Configuration",
-        description=(
-            "Establish and maintain baseline configurations and inventories of "
-            "organizational systems (including hardware, software, firmware, and documentation)."
-        ),
-        cmmc_level=2,
+    _wisp(
+        "WISP-08",
+        "Information Systems",
+        "Information Systems - Patch Management",
+        "Timely Software Updates and Patch Management",
+        "Keep operating systems, browsers, tax software, and security tools updated with "
+        "current security patches, preferably through automatic updates.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="CM.L2-3.4.6",
-        framework="CMMC / NIST SP 800-171",
-        domain="Configuration Management",
-        nist_800_171_ref="3.4.6",
-        cmmc_practice_id="CM.L2-3.4.6",
-        wisp_section="Section 7.2 - Least Functionality",
-        title="Least Functionality",
-        description=(
-            "Employ the principle of least functionality by configuring organizational "
-            "systems to provide only essential capabilities."
-        ),
-        cmmc_level=2,
+    _wisp(
+        "WISP-09",
+        "Information Systems",
+        "Information Systems - Malware Protection",
+        "Anti-Malware and Endpoint Protection",
+        "Install and maintain anti-virus / anti-malware protection on all devices, keep "
+        "definitions current, and scan files from external sources.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="IA.L1-3.5.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Identification and Authentication",
-        nist_800_171_ref="3.5.1",
-        cmmc_practice_id="IA.L1-3.5.1",
-        wisp_section="Section 5.5 - Identification and Authentication",
-        title="Identification",
-        description=(
-            "Identify system users, processes acting on behalf of users, and devices."
-        ),
-        cmmc_level=1,
+    _wisp(
+        "WISP-10",
+        "Information Systems",
+        "Information Systems - Network Safeguards",
+        "Firewall and Secure Network / Wireless Configuration",
+        "Protect the office network with a properly configured firewall, secure Wi-Fi "
+        "(WPA2/WPA3, changed default credentials, separate guest network), and secure "
+        "remote access such as a VPN.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="IA.L2-3.5.3",
-        framework="CMMC / NIST SP 800-171",
-        domain="Identification and Authentication",
-        nist_800_171_ref="3.5.3",
-        cmmc_practice_id="IA.L2-3.5.3",
-        wisp_section="Section 5.6 - Multifactor Authentication",
-        title="Multifactor Authentication",
-        description=(
-            "Use multifactor authentication for local and network access to privileged "
-            "accounts and for network access to non-privileged accounts."
-        ),
-        cmmc_level=2,
+    _wisp(
+        "WISP-11",
+        "Information Systems",
+        "Information Systems - Backup and Recovery",
+        "Encrypted Backups and Recovery Testing",
+        "Make regular, encrypted backups of business and client data, store at least one "
+        "copy offline or offsite, and periodically test that backups can be restored.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="IR.L2-3.6.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Incident Response",
-        nist_800_171_ref="3.6.1",
-        cmmc_practice_id="IR.L2-3.6.1",
-        wisp_section="Section 8.1 - Incident Response Capability",
-        title="Incident Handling",
-        description=(
-            "Establish an operational incident-handling capability for organizational "
-            "systems that includes preparation, detection, analysis, containment, "
-            "recovery, and user response activities."
-        ),
-        cmmc_level=2,
-        owner="Security Operations",
+    _wisp(
+        "WISP-12",
+        "Information Systems",
+        "Information Systems - Secure Disposal",
+        "Secure Disposal and Retention of Customer Information",
+        "Retain customer information only as long as there is a legitimate business or legal "
+        "need, and securely dispose of paper and electronic media (shredding, wiping, or "
+        "destruction).",
     ),
-    ControlDefinition(
-        control_id="MP.L1-3.8.3",
-        framework="CMMC / NIST SP 800-171",
-        domain="Media Protection",
-        nist_800_171_ref="3.8.3",
-        cmmc_practice_id="MP.L1-3.8.3",
-        wisp_section="Section 9.1 - Media Sanitization & Disposal",
-        title="Media Disposal",
-        description=(
-            "Sanitize or destroy system media containing Federal Contract Information "
-            "or CUI before disposal or release for reuse."
-        ),
-        cmmc_level=1,
+    _wisp(
+        "WISP-13",
+        "Information Systems",
+        "Information Systems - Physical Safeguards",
+        "Physical Safeguards for Paper and Devices",
+        "Lock file rooms and cabinets, secure or lock devices when unattended, use a clean "
+        "desk practice, and restrict visitor access to areas where customer information is "
+        "stored.",
+        owner="Office Manager",
+    ),
+    _wisp(
+        "WISP-14",
+        "Detecting and Managing System Failures",
+        "Detecting and Managing System Failures",
+        "Incident Response Plan",
+        "Maintain a written incident response plan covering detection, containment, "
+        "recovery, client and IRS Stakeholder Liaison / state notification, and "
+        "post-incident review.",
+    ),
+    _wisp(
+        "WISP-15",
+        "Service Provider Oversight",
+        "Safeguards Rule - Service Providers",
+        "Service Provider Selection and Oversight",
+        "Select service providers (tax software, cloud storage, payroll, IT providers) that "
+        "maintain appropriate safeguards, require safeguards by contract, and periodically "
+        "oversee their handling of customer information.",
+    ),
+    _wisp(
+        "WISP-16",
+        "Monitoring and Testing",
+        "Safeguards Rule - Monitoring and Testing",
+        "Regular Monitoring and Testing of Safeguards",
+        "Regularly monitor systems and logs for unauthorized access and test the "
+        "effectiveness of safeguards through periodic reviews, vulnerability scans, or "
+        "penetration testing, or continuous monitoring.",
         owner="IT Administration",
     ),
-    ControlDefinition(
-        control_id="PE.L1-3.10.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="Physical Protection",
-        nist_800_171_ref="3.10.1",
-        cmmc_practice_id="PE.L1-3.10.1",
-        wisp_section="Section 10.1 - Physical Access Controls",
-        title="Limit Physical Access",
-        description=(
-            "Limit physical access to organizational systems, equipment, and the "
-            "respective operating environments to authorized individuals."
-        ),
-        cmmc_level=1,
-        owner="Facilities / Security",
-    ),
-    ControlDefinition(
-        control_id="SC.L1-3.13.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="System and Communications Protection",
-        nist_800_171_ref="3.13.1",
-        cmmc_practice_id="SC.L1-3.13.1",
-        wisp_section="Section 11.1 - Boundary Protection",
-        title="Boundary Protection",
-        description=(
-            "Monitor, control, and protect communications at the external boundaries "
-            "and key internal boundaries of organizational systems."
-        ),
-        cmmc_level=1,
-        owner="Network Engineering",
-    ),
-    ControlDefinition(
-        control_id="SC.L2-3.13.8",
-        framework="CMMC / NIST SP 800-171",
-        domain="System and Communications Protection",
-        nist_800_171_ref="3.13.8",
-        cmmc_practice_id="SC.L2-3.13.8",
-        wisp_section="Section 11.2 - Encryption in Transit",
-        title="Data in Transit Confidentiality",
-        description=(
-            "Implement cryptographic mechanisms to prevent unauthorized disclosure of "
-            "CUI during transmission unless otherwise protected by alternative physical safeguards."
-        ),
-        cmmc_level=2,
-        owner="Network Engineering",
-    ),
-    ControlDefinition(
-        control_id="SC.L2-3.13.11",
-        framework="CMMC / NIST SP 800-171",
-        domain="System and Communications Protection",
-        nist_800_171_ref="3.13.11",
-        cmmc_practice_id="SC.L2-3.13.11",
-        wisp_section="Section 11.3 - FIPS-Validated Cryptography",
-        title="CUI Encryption",
-        description=(
-            "Employ FIPS-validated cryptography when used to protect the confidentiality "
-            "of CUI."
-        ),
-        cmmc_level=2,
-        owner="Security Engineering",
-    ),
-    ControlDefinition(
-        control_id="SI.L1-3.14.1",
-        framework="CMMC / NIST SP 800-171",
-        domain="System and Information Integrity",
-        nist_800_171_ref="3.14.1",
-        cmmc_practice_id="SI.L1-3.14.1",
-        wisp_section="Section 12.1 - Flaw & Patch Management",
-        title="Flaw Remediation",
-        description=(
-            "Identify, report, and correct system flaws in a timely manner."
-        ),
-        cmmc_level=1,
-        owner="IT Administration",
-    ),
-    ControlDefinition(
-        control_id="SI.L1-3.14.2",
-        framework="CMMC / NIST SP 800-171",
-        domain="System and Information Integrity",
-        nist_800_171_ref="3.14.2",
-        cmmc_practice_id="SI.L1-3.14.2",
-        wisp_section="Section 12.2 - Malicious Code Protection",
-        title="Malicious Code Protection",
-        description=(
-            "Provide protection from malicious code at designated locations within "
-            "organizational systems."
-        ),
-        cmmc_level=1,
-        owner="Security Operations",
+    _wisp(
+        "WISP-17",
+        "Security Program Governance",
+        "Safeguards Rule - Evaluate and Adjust",
+        "Annual Review and Program Updates",
+        "Evaluate and adjust the program at least annually and in light of changes to "
+        "business operations, technology, results of testing and monitoring, or security "
+        "incidents.",
     ),
 )
+
+CMMC_L1_CONTROLS: tuple[ControlDefinition, ...] = (
+    _l1("AC.L1-3.1.1", "Access Control", "Authorized Access Control",
+        "Limit system access to authorized users, processes acting on behalf of authorized "
+        "users, and devices (including other systems).",
+        "Section 5.1 - Authorized Access Control"),
+    _l1("AC.L1-3.1.2", "Access Control", "Transaction and Function Control",
+        "Limit system access to the types of transactions and functions that authorized "
+        "users are permitted to execute.",
+        "Section 5.2 - Transaction & Function Control"),
+    _l1("AC.L1-3.1.20", "Access Control", "External Connections",
+        "Verify and control/limit connections to and use of external information systems.",
+        "Section 5.3 - External Connections"),
+    _l1("AC.L1-3.1.22", "Access Control", "Control Public Information",
+        "Control information posted or processed on publicly accessible information systems.",
+        "Section 5.4 - Publicly Accessible Content"),
+    _l1("IA.L1-3.5.1", "Identification and Authentication", "Identification",
+        "Identify information system users, processes acting on behalf of users, or devices.",
+        "Section 6.1 - User & Device Identification"),
+    _l1("IA.L1-3.5.2", "Identification and Authentication", "Authentication",
+        "Authenticate (or verify) the identities of those users, processes, or devices, as a "
+        "prerequisite to allowing access to organizational information systems.",
+        "Section 6.2 - Authentication"),
+    _l1("MP.L1-3.8.3", "Media Protection", "Media Disposal",
+        "Sanitize or destroy information system media containing Federal Contract "
+        "Information before disposal or release for reuse.",
+        "Section 9.1 - Media Sanitization & Disposal"),
+    _l1("PE.L1-3.10.1", "Physical Protection", "Limit Physical Access",
+        "Limit physical access to organizational information systems, equipment, and the "
+        "respective operating environments to authorized individuals.",
+        "Section 10.1 - Physical Access Controls", owner="Facilities / Security"),
+    _l1("PE.L1-3.10.3", "Physical Protection", "Escort Visitors",
+        "Escort visitors and monitor visitor activity.",
+        "Section 10.2 - Visitor Escort & Monitoring", owner="Facilities / Security"),
+    _l1("PE.L1-3.10.4", "Physical Protection", "Physical Access Logs",
+        "Maintain audit logs of physical access.",
+        "Section 10.3 - Physical Access Logs", owner="Facilities / Security"),
+    _l1("PE.L1-3.10.5", "Physical Protection", "Manage Physical Access",
+        "Control and manage physical access devices.",
+        "Section 10.4 - Physical Access Devices", owner="Facilities / Security"),
+    _l1("SC.L1-3.13.1", "System and Communications Protection", "Boundary Protection",
+        "Monitor, control, and protect organizational communications (i.e., information "
+        "transmitted or received by organizational information systems) at the external "
+        "boundaries and key internal boundaries of the information systems.",
+        "Section 7.1 - Boundary Protection", owner="Network Engineering"),
+    _l1("SC.L1-3.13.5", "System and Communications Protection", "Public-Access System Separation",
+        "Implement subnetworks for publicly accessible system components that are "
+        "physically or logically separated from internal networks.",
+        "Section 7.2 - Public Network Separation", owner="Network Engineering"),
+    _l1("SI.L1-3.14.1", "System and Information Integrity", "Flaw Remediation",
+        "Identify, report, and correct information and information system flaws in a timely "
+        "manner.",
+        "Section 8.1 - Flaw Remediation & Patching"),
+    _l1("SI.L1-3.14.2", "System and Information Integrity", "Malicious Code Protection",
+        "Provide protection from malicious code at appropriate locations within "
+        "organizational information systems.",
+        "Section 8.2 - Malicious Code Protection"),
+    _l1("SI.L1-3.14.4", "System and Information Integrity", "Update Malicious Code Protection",
+        "Update malicious code protection mechanisms when new releases are available.",
+        "Section 8.3 - Malware Definition Updates"),
+    _l1("SI.L1-3.14.5", "System and Information Integrity", "System and File Scanning",
+        "Perform periodic scans of the information system and real-time scans of files from "
+        "external sources as files are downloaded, opened, or executed.",
+        "Section 8.4 - Periodic & Real-Time Scanning"),
+)
+
+CMMC_L2_CONTROLS: tuple[ControlDefinition, ...] = (
+    _l2("AC.L2-3.1.5", "Access Control", "Least Privilege",
+        "Employ the principle of least privilege, including for specific security functions "
+        "and privileged accounts."),
+    _l2("AC.L2-3.1.12", "Access Control", "Control Remote Access",
+        "Monitor and control remote access sessions.", owner="Network Engineering"),
+    _l2("AU.L2-3.3.1", "Audit and Accountability", "System Auditing",
+        "Create and retain system audit logs and records to the extent needed to enable the "
+        "monitoring, analysis, investigation, and reporting of unlawful or unauthorized "
+        "system activity."),
+    _l2("CM.L2-3.4.1", "Configuration Management", "System Baseline Configuration",
+        "Establish and maintain baseline configurations and inventories of organizational "
+        "systems (including hardware, software, firmware, and documentation) throughout "
+        "the respective system development life cycles."),
+    _l2("CM.L2-3.4.6", "Configuration Management", "Least Functionality",
+        "Employ the principle of least functionality by configuring organizational systems "
+        "to provide only essential capabilities."),
+    _l2("IA.L2-3.5.3", "Identification and Authentication", "Multifactor Authentication",
+        "Use multifactor authentication for local and network access to privileged accounts "
+        "and for network access to non-privileged accounts."),
+    _l2("IR.L2-3.6.1", "Incident Response", "Incident Handling",
+        "Establish an operational incident-handling capability for organizational systems "
+        "that includes preparation, detection, analysis, containment, recovery, and user "
+        "response activities."),
+    _l2("SC.L2-3.13.8", "System and Communications Protection", "Data in Transit Confidentiality",
+        "Implement cryptographic mechanisms to prevent unauthorized disclosure of CUI "
+        "during transmission unless otherwise protected by alternative physical safeguards.",
+        owner="Network Engineering"),
+    _l2("SC.L2-3.13.11", "System and Communications Protection", "CUI Encryption",
+        "Employ FIPS-validated cryptography when used to protect the confidentiality of CUI."),
+)
+
+CORE_CONTROLS: tuple[ControlDefinition, ...] = (
+    *WISP_CONTROLS,
+    *CMMC_L1_CONTROLS,
+    *CMMC_L2_CONTROLS,
+)
+
+
+def controls_for_framework(framework: str) -> tuple[ControlDefinition, ...]:
+    """Return catalog controls whose framework label matches exactly."""
+    return tuple(c for c in CORE_CONTROLS if c.framework == framework)
