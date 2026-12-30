@@ -43,3 +43,7 @@ PYTHONPATH=src python3 -m wisp_cmmc.report --db data/wisp_cmmc.db --output repor
 ```bash
 PYTHONPATH=src:. python3 -m unittest discover -s tests -v
 ```
+
+## License
+
+This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for the full license text.
